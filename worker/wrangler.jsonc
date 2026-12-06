@@ -1,0 +1,10 @@
+{
+  "name": "slowka",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "slowka", "database_id": "a2b618fc-d960-4954-80d9-60f05df81d48" }],
+  "r2_buckets": [{ "binding": "AUDIO", "bucket_name": "slowka-audio" }],
+  "assets": { "directory": "../dist" },
+  "observability": { "enabled": true }
+  // sekrety: PIN, GOOGLE_TTS_SERVICE_ACCOUNT (to samo konto usługi co Ostrakon)
+}

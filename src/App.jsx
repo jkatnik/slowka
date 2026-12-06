@@ -15,8 +15,12 @@ function wczytaj() {
   try { return JSON.parse(localStorage.getItem(KLUCZ)) || { gwiazdki: 0, dni: {} } }
   catch { return { gwiazdki: 0, dni: {} } }
 }
+// Postęp żyje w D1 (worker /stan), localStorage to tylko kopia na wypadek braku sieci
+const pin = () => localStorage.getItem('slowka-pin') ?? ''
+const api = (sciezka, opcje = {}) => fetch(sciezka, { ...opcje, headers: { 'x-pin': pin(), ...opcje.headers } })
 function zapisz(stan) {
   try { localStorage.setItem(KLUCZ, JSON.stringify(stan)) } catch { /* tryb prywatny itp. */ }
+  api('stan', { method: 'PUT', body: JSON.stringify(stan) }).catch(() => {})
 }
 
 function seria(dni) {
@@ -34,7 +38,15 @@ function wybierzGlos() {
   glos = g.find(v => /en-(GB|US)/i.test(v.lang) && v.localService) || g.find(v => /en-(GB|US)/i.test(v.lang)) || g[0]
 }
 if ('speechSynthesis' in window) { wybierzGlos(); speechSynthesis.onvoiceschanged = wybierzGlos }
-function powiedz(tekst) {
+// Nagranie z workera (Google TTS, trzymane w R2); TTS przeglądarki tylko awaryjnie
+const audioUrl = en => `audio/${encodeURIComponent(en)}.mp3?pin=${pin()}`
+let grajace
+function powiedz(en) {
+  grajace?.pause()
+  grajace = new Audio(audioUrl(en))
+  grajace.play().catch(() => powiedzPrzegladarka(en))
+}
+function powiedzPrzegladarka(tekst) {
   if (!('speechSynthesis' in window)) return
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(tekst)
@@ -61,9 +73,18 @@ const dzwiekKoniec = () => [523, 659, 784, 1046].forEach((f, i) => ton(f, i * 0.
 
 export default function App() {
   const [stan, setStan] = useState(wczytaj)
-  const [ekran, setEkran] = useState('start')
+  const [ekran, setEkran] = useState(pin() ? 'start' : 'pin')
   const [wynik, setWynik] = useState(null)
   const stanRef = useRef(stan)
+  useEffect(() => {
+    if (ekran !== 'start') return
+    api('stan').then(async r => {
+      if (r.status === 401) return setEkran('pin')
+      const z = await r.json()
+      if (z) { stanRef.current = z; localStorage.setItem(KLUCZ, JSON.stringify(z)); setStan(z) }
+      else zapisz(stanRef.current) // pierwsze logowanie: wysyłamy to, co było na tym urządzeniu
+    }).catch(() => {})
+  }, [ekran === 'start'])
   function aktualizuj(nowy) {
     stanRef.current = nowy
     zapisz(nowy)
@@ -96,11 +117,30 @@ export default function App() {
         <span className="pill">⭐ {stan.gwiazdki}</span>
         <span className="pill">🔥 {s} {s === 1 ? 'dzień' : 'dni'}</span>
       </div>
+      {ekran === 'pin' && <Pin onOk={() => setEkran('start')} />}
       {ekran === 'start' && <Start stan={stan} onStart={() => setEkran('gra')} />}
       {ekran === 'gra' && <Gra doPowtorki={stan.doPowtorki ?? []} onKoniec={koniecRundy} />}
       {ekran === 'koniec' && <Koniec wynik={wynik} onDalej={() => setEkran('start')} />}
     </div>
   )
+}
+
+function Pin({ onOk }) {
+  const [blad, setBlad] = useState(false)
+  async function sprawdz(e) {
+    e.preventDefault()
+    localStorage.setItem('slowka-pin', e.target.pin.value)
+    const r = await api('stan').catch(() => null)
+    if (r?.ok) onOk()
+    else setBlad(true)
+  }
+  return <form className="card" onSubmit={sprawdz}>
+    <div className="maskotka">🔒</div>
+    <h1>Podaj PIN</h1>
+    <input name="pin" className="pin" type="password" inputMode="numeric" autoComplete="current-password" autoFocus />
+    {blad && <p className="opis">Zły PIN, spróbuj jeszcze raz</p>}
+    <button className="big-btn">OK</button>
+  </form>
 }
 
 function Start({ stan, onStart }) {
@@ -157,6 +197,8 @@ function Gra({ doPowtorki, onKoniec }) {
   const [odp, setOdp] = useState(null) // { en, stan: 'ok' | 'zle' | 'popraw' }
   const p = pytania[i]
 
+  // pobieramy nagrania całej rundy z góry, żeby nie było czekania na pierwsze odtworzenie
+  useEffect(() => { pytania.forEach(q => fetch(audioUrl(q.slowo.en)).catch(() => {})) }, [])
   useEffect(() => {
     const t = setTimeout(() => powiedz(p.slowo.en), 300)
     return () => clearTimeout(t)

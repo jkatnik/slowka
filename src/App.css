@@ -94,3 +94,4 @@ button:focus-visible{outline:4px solid var(--fiolet-ciemny);outline-offset:3px}
 .kafelki button.popraw{border-color:var(--pomarancz);background:#fff0dc}
 .kafelki.czeka{pointer-events:none}
 .kafelki.czeka button:not(.ok):not(.zle):not(.popraw){opacity:.4}
+.pin{font:inherit;font-size:2.5rem;text-align:center;letter-spacing:.3em;width:100%;border:4px solid var(--fiolet);border-radius:20px;padding:10px;margin:16px 0}
