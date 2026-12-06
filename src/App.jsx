@@ -39,7 +39,8 @@ function wybierzGlos() {
 }
 if ('speechSynthesis' in window) { wybierzGlos(); speechSynthesis.onvoiceschanged = wybierzGlos }
 // Nagranie z workera (Google TTS, trzymane w R2); TTS przeglądarki tylko awaryjnie
-const audioUrl = en => `audio/${encodeURIComponent(en)}.mp3?pin=${pin()}`
+// v= zmieniać razem z głosem w workerze — nagrania mają rok cache w przeglądarce
+const audioUrl = en => `audio/${encodeURIComponent(en)}.mp3?v=neural2c&pin=${pin()}`
 let grajace
 function powiedz(en) {
   grajace?.pause()

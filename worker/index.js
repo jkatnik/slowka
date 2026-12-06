@@ -1,7 +1,7 @@
 // Worker Słówek: nagrania słówek (Google Cloud TTS → R2, spis w D1) i postęp dziecka w D1. Dostęp tylko z PIN-em.
 import { SLOWKA } from '../src/slowka.js'
 
-const GLOS = 'en-GB-Chirp3-HD-Aoede'
+const GLOS = 'en-GB-Neural2-C' // wybrany na ucho 2026-12-06; Chirp3-HD-Aoede mówił „fog” zamiast „frog”
 const ZNANE = new Set(SLOWKA.map(s => s.en))
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, x-pin', 'Access-Control-Allow-Methods': 'GET, PUT' }
 const odp = (body, status = 200, h = {}) => new Response(body, { status, headers: { ...CORS, ...h } })
@@ -58,7 +58,7 @@ async function syntezuj(tekst, sa) {
   const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
     method: 'POST',
     headers: { Authorization: `Bearer ${await token(sa)}`, 'x-goog-user-project': sa.project_id, 'content-type': 'application/json' },
-    body: JSON.stringify({ input: { text: tekst }, voice: { languageCode: 'en-GB', name: GLOS }, audioConfig: { audioEncoding: 'MP3', speakingRate: 0.85 } }),
+    body: JSON.stringify({ input: { text: tekst }, voice: { languageCode: 'en-GB', name: GLOS }, audioConfig: { audioEncoding: 'MP3', speakingRate: 0.9 } }),
   })
   if (!r.ok) throw new Error(`Cloud TTS ${r.status}: ${(await r.text()).slice(0, 300)}`)
   return Uint8Array.from(atob((await r.json()).audioContent), c => c.charCodeAt(0))
