@@ -40,7 +40,7 @@ function wybierzGlos() {
 if ('speechSynthesis' in window) { wybierzGlos(); speechSynthesis.onvoiceschanged = wybierzGlos }
 // Nagranie z workera (Google TTS, trzymane w R2); TTS przeglądarki tylko awaryjnie
 // v= zmieniać razem z głosem w workerze — nagrania mają rok cache w przeglądarce
-const audioUrl = en => `audio/${encodeURIComponent(en)}.mp3?v=neural2c&pin=${pin()}`
+const audioUrl = en => `audio/${encodeURIComponent(en)}.mp3?v=wiki&pin=${pin()}`
 let grajace
 function powiedz(en) {
   grajace?.pause()
@@ -183,6 +183,7 @@ function Start({ stan, onStart }) {
       </div>
       <small>Jeszcze {doNastepnego} ⭐ do nowego zwierzaka</small>
     </div>
+    <small className="zrodla">Nagrania: <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>, CC BY-SA</small>
   </>
 }
 

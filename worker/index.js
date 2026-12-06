@@ -1,5 +1,7 @@
-// Worker Słówek: nagrania słówek (Google Cloud TTS → R2, spis w D1) i postęp dziecka w D1. Dostęp tylko z PIN-em.
+// Worker Słówek: nagrania słówek (Wikimedia Commons, awaryjnie Google TTS → R2, spis w D1) i postęp dziecka w D1. Dostęp tylko z PIN-em.
 import { SLOWKA } from '../src/slowka.js'
+// Nagrania ludzi z Wiktionary/Wikimedia Commons (CC BY-SA); lista z jednorazowego skryptu, Google TTS tylko gdy czegoś brak
+import WIKI from './wiki.json'
 
 const GLOS = 'en-GB-Neural2-C' // wybrany na ucho 2026-12-06; Chirp3-HD-Aoede mówił „fog” zamiast „frog”
 const ZNANE = new Set(SLOWKA.map(s => s.en))
@@ -28,14 +30,19 @@ export default {
     if (m) {
       const slowo = decodeURIComponent(m[1])
       if (!ZNANE.has(slowo)) return odp('nieznane słowo', 404) // tylko słowa z listy — nikt obcy nie nabije kosztów TTS
-      const h = { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=31536000, immutable' }
-      const klucz = `${GLOS}/${slowo}.mp3`
-      const obj = await env.AUDIO.get(klucz)
-      if (obj) return odp(obj.body, 200, h)
-      const mp3 = await syntezuj(slowo, JSON.parse(env.GOOGLE_TTS_SERVICE_ACCOUNT))
-      await env.AUDIO.put(klucz, mp3, { httpMetadata: { contentType: 'audio/mpeg' } })
-      await env.DB.prepare("INSERT OR REPLACE INTO nagrania VALUES (?, ?, ?, datetime('now'))").bind(slowo, GLOS, mp3.byteLength).run()
-      return odp(mp3, 200, h)
+      const cache = { 'cache-control': 'public, max-age=31536000, immutable' }
+      const zrodlo = WIKI[slowo] ? `wiki/${WIKI[slowo]}` : `${GLOS}/${slowo}.mp3`
+      const obj = await env.AUDIO.get(zrodlo)
+      if (obj) return odp(obj.body, 200, { ...cache, 'content-type': obj.httpMetadata?.contentType ?? 'audio/mpeg' })
+      let dane, typ = 'audio/mpeg', klucz = zrodlo
+      if (WIKI[slowo]) {
+        const r = await fetch('https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(WIKI[slowo]), { headers: { 'User-Agent': 'slowka-kids-app/1.0 (personal, non-commercial)' } })
+        if (r.ok) { dane = new Uint8Array(await r.arrayBuffer()); typ = r.headers.get('content-type').replace('application/ogg', 'audio/ogg') }
+      }
+      if (!dane) { klucz = `${GLOS}/${slowo}.mp3`; dane = await syntezuj(slowo, JSON.parse(env.GOOGLE_TTS_SERVICE_ACCOUNT)) }
+      await env.AUDIO.put(klucz, dane, { httpMetadata: { contentType: typ } })
+      await env.DB.prepare("INSERT OR REPLACE INTO nagrania VALUES (?, ?, ?, datetime('now'))").bind(slowo, klucz, dane.byteLength).run()
+      return odp(dane, 200, { ...cache, 'content-type': typ })
     }
     return odp('?', 404)
   },
