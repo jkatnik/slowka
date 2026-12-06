@@ -3,7 +3,8 @@ const tasuj = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const 
 
 // Tylko emoji z Unicode ≤ 12 — Android 10 (tablet) nowszych nie narysuje
 const z = (kat, s) => s.trim().split(/\s+/).map(p => { const [en, pl, obraz] = p.split('|'); return { kat, en: en.replace('_', ' '), pl, obraz } })
-export const SLOWKA = [
+// Odłożone na później — wróci po sprawdzianie
+export const ZAPAS = [
   ...z('zwierzęta', `dog|pies|🐶 cat|kot|🐱 mouse|mysz|🐭 rabbit|królik|🐰 horse|koń|🐴 cow|krowa|🐮 pig|świnia|🐷
     sheep|owca|🐑 chicken|kura|🐔 duck|kaczka|🦆 frog|żaba|🐸 fish|ryba|🐟 bird|ptak|🐦 lion|lew|🦁 tiger|tygrys|🐯
     elephant|słoń|🐘 monkey|małpa|🐵 bear|niedźwiedź|🐻 zebra|zebra|🦓 giraffe|żyrafa|🦒 snake|wąż|🐍 turtle|żółw|🐢
@@ -18,6 +19,12 @@ export const SLOWKA = [
   ...z('przedmioty', `ball|piłka|⚽ book|książka|📖 car|samochód|🚗 house|dom|🏠 chair|krzesło|🪑 bed|łóżko|🛏️
     cup|kubek|☕ spoon|łyżka|🥄 key|klucz|🔑 clock|zegar|⏰ phone|telefon|📱 shoe|but|👟 hat|czapka|🧢
     sock|skarpetka|🧦 bag|plecak|🎒 pencil|ołówek|✏️ door|drzwi|🚪 umbrella|parasol|☂️ glasses|okulary|👓 bike|rower|🚲`),
+]
+// Na sprawdzian: kolory + zabawki
+export const SLOWKA = [
+  ...ZAPAS.filter(s => s.kat === 'kolory'),
+  ...z('zabawki', `doll|lalka|🎎 ball|piłka|⚽ car|samochód|🚗 skateboard|deskorolka|🛹 scooter|hulajnoga|🛴
+    robot|robot|🤖 teddy_bear|miś|🧸 bike|rower|🚲`),
 ]
 export const KATEGORIE = [...new Set(SLOWKA.map(s => s.kat))]
 export const SLOW_W_RUNDZIE = 8
